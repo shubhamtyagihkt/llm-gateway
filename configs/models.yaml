@@ -1,0 +1,14 @@
+# Routing table: maps the model name callers send to an upstream provider.
+# This is the file most adopters edit to point the gateway at their own
+# providers. See docs/DESIGN.md section 7 for the full schema (fallback
+# chains, per-provider endpoints, etc).
+
+routes:
+  - model: gpt-4o
+    provider: openai
+    upstream_model: gpt-4o
+
+providers:
+  openai:
+    api_key_env: OPENAI_API_KEY
+    base_url: https://api.openai.com/v1

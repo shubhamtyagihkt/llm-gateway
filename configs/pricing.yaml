@@ -1,0 +1,6 @@
+# Pricing table: USD per 1,000,000 tokens, used by the accounting package
+# to compute per-request cost. A model with no entry here is treated as
+# free (correct for a self-hosted model with no metered price).
+
+openai:
+  gpt-4o: { input: 2.50, output: 10.00 }

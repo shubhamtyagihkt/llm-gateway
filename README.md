@@ -122,6 +122,21 @@ add a route, point it at a provider, set a key if one's needed. The full
 schema — pricing table, fallback chains, per-route cache thresholds — is in
 [`docs/DESIGN.md` §7](docs/DESIGN.md).
 
+## Development
+
+Requires Go 1.25+.
+
+```sh
+cp .env.example .env         # fill in the keys for providers you'll use
+export $(cat .env | xargs)
+make run                     # builds and starts the gateway on :8080
+make test                    # go test ./... -race -cover
+make lint                    # golangci-lint run ./...
+```
+
+The server starts against the example config in `configs/`; edit
+`configs/models.yaml` to point it at your own providers and models.
+
 ## Documentation
 
 - [`docs/DESIGN.md`](docs/DESIGN.md) — the high-level design: requirements,
