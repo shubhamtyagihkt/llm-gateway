@@ -4,3 +4,6 @@
 
 openai:
   gpt-4o: { input: 2.50, output: 10.00 }
+
+groq:
+  openai/gpt-oss-20b: { input: 0.075, output: 0.30 }

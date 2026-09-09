@@ -4,10 +4,11 @@ A production-grade proxy that sits in front of any number of LLM providers —
 OpenAI, Anthropic, or your own self-hosted model — and speaks one unified,
 OpenAI-compatible API to every caller.
 
-**Status:** pre-v1.0. Architecture and high-level design are finalized (see
-[`docs/DESIGN.md`](docs/DESIGN.md)); implementation is in progress, starting
-with a single provider wired through the full pipeline before additional
-adapters are added.
+**Status:** pre-v1.0. A usable single-process OpenAI-compatible gateway is
+implemented: gateway-key authentication, routing, OpenAI-compatible upstream
+dispatch (including SSE), in-memory rate limiting/cache/circuit breaking,
+accounting, and Prometheus instrumentation. Redis-backed, distributed state
+and additional provider adapters remain future work.
 
 ## Why
 
@@ -19,7 +20,7 @@ the same skills across the board — concurrency, backpressure, caching,
 streaming, observability — regardless of which model is behind it.
 
 This project is that layer, built once and meant to be dropped into any
-stack with configuration, not a fork.
+stack with configuration.
 
 ## Designed to be adopted, not forked
 
@@ -129,13 +130,26 @@ Requires Go 1.25+.
 ```sh
 cp .env.example .env         # fill in the keys for providers you'll use
 export $(cat .env | xargs)
-make run                     # builds and starts the gateway on :8080
+make run                     # builds and starts the gateway on :8081
 make test                    # go test ./... -race -cover
 make lint                    # golangci-lint run ./...
 ```
 
 The server starts against the example config in `configs/`; edit
 `configs/models.yaml` to point it at your own providers and models.
+
+Set a gateway key before sending client traffic. `GATEWAY_API_KEYS` uses
+comma-separated `tenant_id:api_key[:model1|model2]` entries; an omitted model
+list grants the key access to every configured route. For example:
+
+```sh
+export GATEWAY_API_KEYS='development:local-gateway-key'
+```
+
+Then point an OpenAI-compatible client at `http://localhost:8081/v1` and send
+`Authorization: Bearer local-gateway-key`. The development cache uses a
+process-local token-hash similarity index and only caches completed,
+non-streaming requests; streaming requests are forwarded as SSE.
 
 ## Documentation
 

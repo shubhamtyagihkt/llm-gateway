@@ -7,8 +7,14 @@ routes:
   - model: gpt-4o
     provider: openai
     upstream_model: gpt-4o
+  - model: groq-gpt-oss-20b
+    provider: groq
+    upstream_model: openai/gpt-oss-20b
 
 providers:
   openai:
     api_key_env: OPENAI_API_KEY
     base_url: https://api.openai.com/v1
+  groq:
+    api_key_env: GROQ_API_KEY
+    base_url: https://api.groq.com/openai/v1

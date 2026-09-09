@@ -5,7 +5,11 @@
 // all of them.
 package resilience
 
-import "context"
+import (
+	"context"
+	"sync"
+	"time"
+)
 
 // State is a circuit breaker's current state for one provider.
 type State int
@@ -36,4 +40,51 @@ type Breaker interface {
 	// RecordResult updates breaker state based on the outcome of a call.
 	// err is nil on success.
 	RecordResult(ctx context.Context, provider string, err error) error
+}
+
+type memoryState struct {
+	failures int
+	openedAt time.Time
+}
+
+// MemoryBreaker opens after threshold consecutive failures and admits one
+// probe after cooldown. It is process-local by design.
+type MemoryBreaker struct {
+	mu        sync.Mutex
+	threshold int
+	cooldown  time.Duration
+	states    map[string]memoryState
+}
+
+func NewMemory(threshold int, cooldown time.Duration) *MemoryBreaker {
+	return &MemoryBreaker{threshold: threshold, cooldown: cooldown, states: make(map[string]memoryState)}
+}
+
+func (b *MemoryBreaker) Allow(_ context.Context, provider string) (bool, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	s := b.states[provider]
+	if s.openedAt.IsZero() {
+		return true, nil
+	}
+	if time.Since(s.openedAt) >= b.cooldown {
+		return true, nil
+	}
+	return false, nil
+}
+
+func (b *MemoryBreaker) RecordResult(_ context.Context, provider string, err error) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if err == nil {
+		delete(b.states, provider)
+		return nil
+	}
+	s := b.states[provider]
+	s.failures++
+	if b.threshold > 0 && s.failures >= b.threshold {
+		s.openedAt = time.Now()
+	}
+	b.states[provider] = s
+	return nil
 }
